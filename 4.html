@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>风水测算｜古风版</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+body{
+  background:#f9f3e8;
+  font-family:"宋体","微软雅黑",serif;
+  padding:15px;
+  color:#5c3c21;
+}
+.box{
+  background:#fffaf0;
+  border-radius:16px;
+  padding:20px;
+  margin-bottom:15px;
+  border:1px solid #e8d9c3;
+}
+h2{
+  text-align:center;
+  color:#8c5a2b;
+  margin-bottom:18px;
+  letter-spacing:2px;
+}
+label{
+  display:block;
+  margin:12px 0 5px;
+  font-size:15px;
+}
+input,select{
+  width:100%;
+  height:46px;
+  border:1px solid #d9c4a8;
+  border-radius:10px;
+  padding:0 12px;
+  background:#fff;
+  font-size:16px;
+}
+button{
+  width:100%;
+  height:50px;
+  margin-top:18px;
+  background:#a86c38;
+  color:#fff;
+  border:none;
+  border-radius:12px;
+  font-size:17px;
+}
+.result{
+  line-height:1.8;
+  font-size:15px;
+}
+.ji{color:#2e7d32;font-weight:bold;}
+.xiong{color:#c62828;font-weight:bold;}
+.wei{color:#9c27b0;font-weight:bold;}
+</style>
+</head>
+<body>
+
+<div class="box">
+  <h2>📜 个人风水测算</h2>
+  <label>姓名</label>
+  <input type="text" id="name" placeholder="请输入姓名">
+
+  <label>性别</label>
+  <select id="gender">
+    <option value="男">男</option>
+    <option value="女">女</option>
+  </select>
+
+  <label>出生年月日</label>
+  <input type="date" id="birthDate">
+
+  <label>出生时辰</label>
+  <input type="time" id="birthTime">
+
+  <label>当前所在地</label>
+  <input type="text" id="city" placeholder="例如：广州、成都">
+
+  <button onclick="calcFengshui()">立即测算</button>
+</div>
+
+<div class="box result" id="resultBox"></div>
+
+<script>
+// 基础干支、五行、方位数据
+const gan = ["甲","乙","丙","丁","戊","己","庚","辛","壬","癸"];
+const zhi = ["子","丑","寅","卯","辰","巳","午","未","申","酉","戌","亥"];
+const wuXing = {
+  "甲":"木","乙":"木","丙":"火","丁":"火","戊":"土","己":"土",
+  "庚":"金","辛":"金","壬":"水","癸":"水",
+  "子":"水","丑":"土","寅":"木","卯":"木","辰":"土",
+  "巳":"火","午":"火","未":"土","申":"金","酉":"金",
+  "戌":"土","亥":"水"
+};
+const caiShen = {
+  "甲":"东北","乙":"正东","丙":"东南","丁":"正南","戊":"东南",
+  "己":"正南","庚":"西南","辛":"正西","壬":"西北","癸":"正北"
+};
+const timeLuckList = [
+  {z:"子",g:"凶",tip:"忌争执、大额消费"},
+  {z:"丑",g:"凶",tip:"不宜奔波、劳累"},
+  {z:"寅",g:"吉",tip:"利求财、出行、洽谈"},
+  {z:"卯",g:"凶",tip:"谨慎决策、防小人"},
+  {z:"辰",g:"吉",tip:"祈福、签约、安家"},
+  {z:"巳",g:"吉",tip:"搬迁、会客、办事"},
+  {z:"午",g:"凶",tip:"控制情绪，少争执"},
+  {z:"未",g:"凶",tip:"不利投资、合作"},
+  {z:"申",g:"吉",tip:"文书、交易、贵人运"},
+  {z:"酉",g:"吉",tip:"聚会、社交、祈福"},
+  {z:"戌",g:"凶",tip:"防纠纷、口舌是非"},
+  {z:"亥",g:"凶",tip:"早睡静养为宜"}
+];
+
+// 自动获取当前时间
+function getNowGZ(){
+  let now = new Date();
+  let year = now.getFullYear();
+  let mon = now.getMonth()+1;
+  let day = now.getDate();
+  let h = now.getHours();
+  // 简易日柱算法
+  let base = new Date(2024,0,1);
+  let diff = Math.floor((now-base)/(1000*60*60*24));
+  let dayGan = gan[diff % 10];
+  let dayZhi = zhi[diff % 12];
+  let sIndex = Math.floor((h+1)/2) % 12;
+  let shiZhi = zhi[sIndex];
+  return {year,mon,day,h,dayGan,dayZhi,shiZhi};
+}
+
+// 生肖计算
+function getSx(y){
+  let idx = (y-4) % 12;
+  return ["鼠","牛","虎","兔","龙","蛇","马","羊","猴","鸡","狗","猪"][idx];
+}
+
+function calcFengshui(){
+  let name = document.getElementById("name").value || "未知";
+  let gender = document.getElementById("gender").value;
+  let birthD = document.getElementById("birthDate").value;
+  let birthT = document.getElementById("birthTime").value;
+  let city = document.getElementById("city").value || "未知地区";
+
+  let t = getNow();
+  let now = getNowGZ();
+  let sx = getSx(new Date(birthD||t).getFullYear());
+  let dx = now.dayGan + now.dayZhi;
+  let wx = wuXing[now.dayGan];
+  let cs = caiShen[now.dayGan];
+  let xiShen = "西北";
+  let fuShen = "西南";
+
+  let currTime = timeLuckList.find(item=>item.z===now.shiZhi);
+
+  let html = "";
+  html += `<strong>👤 个人信息</strong><br>`;
+  html += `姓名：${name}｜性别：${gender}<br>`;
+  html += `生肖：${sx}｜所在地：${city}<br><br>`;
+
+  html += `<strong>📅 当日天时</strong><br>`;
+  html += `今日干支：${dx}｜日主五行：${wx}<br>`;
+  html += `财神方位：<span class="wei">${cs}</span><br>`;
+  html += `喜神方位：<span class="wei">${xiShen}</span><br>`;
+  html += `福神方位：<span class="wei">${fuShen}</span><br><br>`;
+
+  html += `<strong>⏰ 当前时辰【${now.shiZhi}时】</strong><br>`;
+  html += `时辰吉凶：${currTime.g==="吉"?`<span class="ji">大吉</span>`:`<span class="xiong">慎行</span>`}<br>`;
+  html += `时辰宜忌：${currTime.tip}<br><br>`;
+
+  html += `<strong>🍀 专属风水建议</strong><br>`;
+  html += `1. 求财办事优先朝向：${cs}<br>`;
+  html += `2. 久坐、办公优选：${fuShen}方位<br>`;
+  html += `3. 约会、喜事宜选：${xiShen}方位<br>`;
+  html += `4. 今日五行属${wx}，作息尽量平和<br>`;
+  html += `5. ${currTime.g==="吉"?"当下运势上扬，适合行动":"当下气场偏弱，宜静养"}`;
+
+  document.getElementById("resultBox").innerHTML = html;
+}
+
+function getNow(){
+  let d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+</script>
+</body>
+</html>
